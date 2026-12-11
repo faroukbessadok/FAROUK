@@ -92,6 +92,7 @@ def parse_post(text: str) -> PostInfo:
     t = _normalize(text or "")
     info = PostInfo()
     info.country = _find_country(t)
-    info.link_key = _find_link_key(t, info.country)
+    # دولة غير معروفة: رابط العملات لأنه يصلح لكل الدول، ونتجاهل سعر الحزمة إن ذُكر
+    info.link_key = _find_link_key(t, info.country) if info.country else "coins"
     info.price, info.currency = _find_price(t, info.link_key)
     return info

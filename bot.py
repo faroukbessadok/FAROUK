@@ -252,9 +252,12 @@ def build_card(pid: str, product, links: dict, country: str, rating: float | Non
 
     if post:
         # --- الوضع (ب): منشور من قناة، رابط واحد لدولة المنشور ---
-        c = config.COUNTRIES[country]
+        # إن لم يذكر المنشور دولة: رابط العملات (لكل الدول) بلا اسم دولة
         label = config.LINK_TEMPLATES[post.link_key][0]
-        out.append(f"<b>{label} {c['flag']} {c['name']}:</b>")
+        if post.country:
+            c = config.COUNTRIES[post.country]
+            label += f" {c['flag']} {c['name']}"
+        out.append(f"<b>{label}:</b>")
         out.append(links.get(post.link_key) or "غير متاح")
         if post.price is not None:
             out.append(_price_line("السعر", post.price, post.currency))
