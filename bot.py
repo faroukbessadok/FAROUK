@@ -211,25 +211,23 @@ def _fmt_dzd(value, currency):
     return f"{_ltr(f'{round(n * rate):,}')} دج"
 
 
-def _price_line(label: str, value, currency, note: str = "") -> str | None:
+def _price_line(label: str, value, currency) -> str | None:
     if _num(value) is None:
         return None
     line = f"💰 {label}: <b>{_fmt_price(value, currency)}</b>"
     dzd = _fmt_dzd(value, currency)
     if dzd:
         line += f"{APPROX}<b>{dzd}</b>"
-    return line + note
+    return line
 
 
 def _regular_price_line(product, label: str) -> str | None:
-    """سطر السعر العادي من الواجهة الرسمية، حين لا يتوفر سعر العملات أو الحزمة."""
+    """سطر السعر العادي من الواجهة الرسمية، حين لا يتوفر سعر العملات أو الحزمة.
+    (حذفنا بطلب صاحب البوت ملاحظة «السعر العادي» لأنه يعرفها.)"""
     if not product:
         return None
-    note = " (السعر العادي)"
-    if product.get("_generic_price"):
-        note = " (السعر العادي، سعر عام تعذّر جلبه لهذه الدولة)"
     return _price_line(label, product.get("target_sale_price"),
-                       product.get("target_sale_price_currency"), note)
+                       product.get("target_sale_price_currency"))
 
 
 def build_card(pid: str, product, links: dict, country: str, rating: float | None = None,
@@ -256,10 +254,10 @@ def build_card(pid: str, product, links: dict, country: str, rating: float | Non
         # --- الوضع (ب): منشور من قناة، رابط واحد لدولة المنشور ---
         c = config.COUNTRIES[country]
         label = config.LINK_TEMPLATES[post.link_key][0]
-        out.append(f"<b>{label} ({c['flag']} {c['name']}):</b>")
+        out.append(f"<b>{label} {c['flag']} {c['name']}:</b>")
         out.append(links.get(post.link_key) or "غير متاح")
         if post.price is not None:
-            out.append(_price_line("السعر", post.price, post.currency, " (من المنشور)"))
+            out.append(_price_line("السعر", post.price, post.currency))
             commission_price, commission_cur = post.price, post.currency
         else:
             line = _regular_price_line(product, "السعر")
@@ -267,15 +265,11 @@ def build_card(pid: str, product, links: dict, country: str, rating: float | Non
                 out.append(line)
     else:
         # --- الوضع (أ): رابط وحده، رابط العملات لكل الدول ورابط الحزمة للجزائر ---
-        b = config.COUNTRIES[BUNDLE_COUNTRY]
-        sections = [
-            ("coins", "(لكل الدول)"),
-            ("bundle", f"({b['flag']} {b['name']})"),
-        ]
-        for i, (key, where) in enumerate(sections):
+        # (بلا اسم دولة: صاحب البوت يعرف ذلك)
+        for i, key in enumerate(("coins", "bundle")):
             if i:
                 out.append("")
-            out.append(f"<b>{config.LINK_TEMPLATES[key][0]} {where}:</b>")
+            out.append(f"<b>{config.LINK_TEMPLATES[key][0]}:</b>")
             out.append(links.get(key) or "غير متاح")
             # سعر العملات وسعر الحزمة لا تعطيهما الواجهة الرسمية، فنعرض السعر العادي
             line = _regular_price_line(product, "السعر")
