@@ -111,5 +111,27 @@ class AliExpressClient:
         products = result.get("products", {}).get("product", []) or []
         return products[0] if products else None
 
+    # ---------- الطلبات والعمولات ----------
+    async def orders(self, start_time: str, end_time: str, status: str) -> list[dict]:
+        """كل طلبات الإحالة بحالة معيّنة بين وقتين (بصيغة yyyy-MM-dd HH:mm:ss).
+        المبالغ في النتيجة بالسنت."""
+        result_orders, page = [], 1
+        while True:
+            try:
+                result = await self._call(
+                    "aliexpress.affiliate.order.list",
+                    start_time=start_time, end_time=end_time, status=status,
+                    page_no=page, page_size=50,
+                )
+            except AliExpressError as e:
+                if str(e).startswith("405"):  # 405 تعني: لا توجد طلبات
+                    break
+                raise
+            result_orders.extend((result.get("orders") or {}).get("order") or [])
+            if page >= int(result.get("total_page_no") or 1):
+                break
+            page += 1
+        return result_orders
+
     async def close(self):
         await self._http.aclose()
